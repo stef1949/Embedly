@@ -217,7 +217,7 @@ When you share an Instagram link (posts, reels, IGTV) in a channel where the bot
 * IGTV: `https://www.instagram.com/tv/...`
 * Stories: `https://www.instagram.com/stories/...`
 
-**Note:** The upload limit is the lower of the configured limit (18MB by default) and the Discord server's own limit (10MB below boost level 2). Media over that limit cannot be uploaded. Videos may be compressed before upload; images are uploaded as downloaded.
+**Note:** The upload limit is the lower of the configured limit (18MB by default) and the Discord server's own limit (10MB below boost level 2). Media over that limit cannot be uploaded. Videos may be compressed before upload, and are scaled down (to 1080p, 720p, 480p, or 360p) when the available bitrate is too low for their resolution; images are uploaded as downloaded.
 
 ### YouTube Shorts Downloads
 Only explicit `https://www.youtube.com/shorts/...` links are processed. The `youtube.com` and `m.youtube.com` variants, query parameters, and trailing slashes are supported.

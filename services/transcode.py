@@ -7,6 +7,16 @@ import subprocess
 
 logger = logging.getLogger(__name__)
 
+# (minimum video bitrate, longest allowed short side in pixels), highest first.
+RESOLUTION_LADDER = (
+    (2_500_000, 1080),
+    (1_000_000, 720),
+    (500_000, 480),
+    (0, 360),
+)
+# At or above this bitrate the source resolution is kept.
+KEEP_RESOLUTION_BITRATE = 6_000_000
+
 
 def get_video_duration_seconds(filepath: str, timeout_seconds: int) -> float | None:
     if not shutil.which("ffprobe"):
@@ -38,6 +48,21 @@ def calculate_target_bitrates(max_size_bytes: int, duration_seconds: float, head
     return video, audio
 
 
+def max_short_side(video_bitrate: int) -> int | None:
+    """Return the largest short side worth encoding at this bitrate, or None for no cap."""
+    if video_bitrate >= KEEP_RESOLUTION_BITRATE:
+        return None
+    return next(side for minimum, side in RESOLUTION_LADDER if video_bitrate >= minimum)
+
+
+def build_scale_filter(short_side: int) -> str:
+    """Cap the short side, keeping aspect ratio and even dimensions, without upscaling."""
+    return (
+        f"scale=w='if(gt(iw,ih),-2,trunc(min(iw,{short_side})/2)*2)'"
+        f":h='if(gt(iw,ih),trunc(min(ih,{short_side})/2)*2,-2)'"
+    )
+
+
 def compress_video_to_limit(
     filepath: str,
     max_size_bytes: int,
@@ -65,10 +90,15 @@ def compress_video_to_limit(
 
     allow_nvenc = use_nvidia_gpu and (os.name == "nt" or os.path.exists("/dev/nvidia0") or os.path.exists("/dev/nvidiactl"))
 
+    short_side = max_short_side(video_bitrate)
+    scale_args = ["-vf", build_scale_filter(short_side)] if short_side else []
+
     def _run(codec: str, preset: str, extra: list[str] | None = None) -> None:
         args = [
             "ffmpeg", "-y", "-i", filepath, "-c:v", codec,
-            *(extra or []),
+            *(extra or []), *scale_args,
+            # 10-bit H.264 is rejected by NVENC and unplayable on many clients.
+            "-pix_fmt", "yuv420p",
             "-b:v", str(video_bitrate), "-maxrate", str(video_bitrate), "-bufsize", str(video_bitrate * 2),
             "-preset", preset, "-c:a", "aac", "-b:a", str(audio_bitrate), out,
         ]
