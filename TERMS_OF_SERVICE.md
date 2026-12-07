@@ -71,7 +71,7 @@ To ensure fair usage and prevent abuse, the Bot implements:
 
 - **Per-User Rate Limit:** 10 seconds between requests
 - **Global Rate Limit:** 30 requests per minute across all users
-- **File Size Restrictions:** TikTok videos must be under 8MB (Discord's limit)
+- **File Size Restrictions:** Uploaded media must be under 18MB by default, or the Discord server's own upload limit if lower
 
 Exceeding these limits may result in temporary service interruption. Repeated or severe abuse may result in a permanent ban.
 

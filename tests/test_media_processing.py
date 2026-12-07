@@ -93,6 +93,45 @@ from services.downloaders import DownloadResult
 from workflow_helpers import WorkflowFixture, URLS, embedbot
 
 
+class ServerUploadLimitTests(WorkflowFixture, unittest.IsolatedAsyncioTestCase):
+    async def test_compression_targets_lower_of_configured_and_server_limit(self):
+        mib = 1024 * 1024
+        # (server limit, video size, expected compression target or None)
+        for server_limit, size, expected in (
+            (10 * mib, 12 * mib, 10 * mib),
+            (50 * mib, 12 * mib, None),
+            (50 * mib, 20 * mib, 18 * mib),
+            (None, 12 * mib, 10 * mib),  # No guild, as in a DM.
+        ):
+            with self.subTest(server_limit=server_limit, size=size):
+                targets = []
+
+                async def worker(func, *args, **kwargs):
+                    if func is validate_media:
+                        return True
+                    if func is embedbot.compress_video_to_limit_safe:
+                        targets.append(args[1])
+                        path = Path(args[0]).parent / 'compressed.mp4'
+                        path.write_bytes(b'small')
+                        return str(path)
+                    path = Path(kwargs['output_folder']) / 'video.mp4'
+                    with path.open('wb') as stream:
+                        stream.truncate(size)
+                    return DownloadResult(True, str(path), media_type='video')
+
+                embedbot.runtime_state.user_rate_limit.clear()
+                message = self.message(URLS['youtube'])
+                message.id = 5000 + size + (server_limit or 0)
+                if server_limit is None:
+                    message.guild = None
+                else:
+                    message.guild.filesize_limit = server_limit
+                with patch('handlers.media.run_blocking', side_effect=worker):
+                    await embedbot.on_message(message)
+                message.reply.assert_awaited_once()
+                self.assertEqual(targets, [] if expected is None else [expected])
+
+
 @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'), 'FFmpeg required')
 class VideoPreparationTests(WorkflowFixture, unittest.IsolatedAsyncioTestCase):
     def setUp(self):

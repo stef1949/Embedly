@@ -15,7 +15,7 @@ class ConfigTests(unittest.TestCase):
         with patch.dict(os.environ, {"DISCORD_BOT_TOKEN": "abc"}, clear=True):
             cfg = load_config()
             self.assertEqual(cfg.rate_limit_seconds, 10)
-            self.assertEqual(cfg.upload_limit_bytes, 8 * 1024 * 1024)
+            self.assertEqual(cfg.upload_limit_bytes, 18 * 1024 * 1024)
             self.assertFalse(cfg.use_nvidia_gpu)
             self.assertEqual(cfg.state_database_path, "embedly_state.sqlite3")
             self.assertEqual(cfg.instagram_emoji, DEFAULT_INSTAGRAM_EMOJI)

@@ -161,7 +161,7 @@ The bot supports these environment variables (with defaults):
 * `YTDLP_TIMEOUT_SECONDS` (`120`)
 * `FFPROBE_TIMEOUT_SECONDS` (`15`)
 * `FFMPEG_TIMEOUT_SECONDS` (`120`)
-* `UPLOAD_LIMIT_BYTES` (`8388608`)
+* `UPLOAD_LIMIT_BYTES` (`18874368`, 18 MiB; automatically lowered to the Discord server's own upload limit when that is smaller)
 * `DEFAULT_EMULATION` (`true`)
 * `LOG_LEVEL` (`INFO`)
 * `TEMP_DIRECTORY` (the operating system's temporary directory)
@@ -217,7 +217,7 @@ When you share an Instagram link (posts, reels, IGTV) in a channel where the bot
 * IGTV: `https://www.instagram.com/tv/...`
 * Stories: `https://www.instagram.com/stories/...`
 
-**Note:** Media larger than 8MB cannot be uploaded due to Discord's file size limits. Videos may be compressed before upload; images are uploaded as downloaded.
+**Note:** The upload limit is the lower of the configured limit (18MB by default) and the Discord server's own limit (10MB below boost level 2). Media over that limit cannot be uploaded. Videos may be compressed before upload; images are uploaded as downloaded.
 
 ### YouTube Shorts Downloads
 Only explicit `https://www.youtube.com/shorts/...` links are processed. The `youtube.com` and `m.youtube.com` variants, query parameters, and trailing slashes are supported.

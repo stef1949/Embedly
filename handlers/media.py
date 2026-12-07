@@ -54,6 +54,13 @@ def cleanup_file(filepath: str) -> None:
         logger.warning("Could not clean media file")
 
 
+def effective_upload_limit(message, configured_limit: int) -> int:
+    """Cap the configured limit at what Discord accepts where the message was sent."""
+    # DMs have no guild, so Discord's base limit applies.
+    discord_limit = getattr(message.guild, "filesize_limit", discord.utils.DEFAULT_FILE_SIZE_LIMIT_BYTES)
+    return min(configured_limit, discord_limit)
+
+
 async def process_native_media_links(
     *, message, urls: Sequence[str], source_name: str, platform_key: str,
     icon: str, url_validator: Callable, downloader: Callable, compressor: Callable,
@@ -70,6 +77,7 @@ async def process_native_media_links(
     delete_source/fallback arguments never permit per-handler cleanup or links.
     """
     processed = 0
+    upload_limit = effective_upload_limit(message, config.upload_limit_bytes)
     for source_url in dict.fromkeys(urls):
         sent = None
         claimed = False
@@ -105,11 +113,11 @@ async def process_native_media_links(
                         if not valid:
                             logger.warning("%s media failed validation; source preserved", source_name)
                             continue
-                        if os.path.getsize(filepath) > config.upload_limit_bytes:
+                        if os.path.getsize(filepath) > upload_limit:
                             if result.media_type != "video":
                                 continue
                             filepath = await run_blocking(
-                                compressor, filepath, config.upload_limit_bytes,
+                                compressor, filepath, upload_limit,
                                 ffprobe_timeout_seconds=config.ffprobe_timeout_seconds,
                                 ffmpeg_timeout_seconds=config.ffmpeg_timeout_seconds,
                                 headroom_ratio=config.ffmpeg_headroom_ratio,
@@ -123,7 +131,7 @@ async def process_native_media_links(
                                 timeout_seconds=config.ffmpeg_timeout_seconds,
                             ):
                                 continue
-                        if os.path.getsize(filepath) > config.upload_limit_bytes:
+                        if os.path.getsize(filepath) > upload_limit:
                             continue
                         post = post_factory(result, validated_url)
                         attachment = discord.File(filepath, filename=f"{platform_key}_media{Path(filepath).suffix.lower()}", spoiler=spoiler)

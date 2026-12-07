@@ -7,6 +7,7 @@ import time
 import weakref
 import discord
 
+from config import DEFAULT_UPLOAD_LIMIT_BYTES
 from handlers.media import MediaProcessingConfig, process_native_media_links
 from services.downloaders import download_media
 from services.transcode import compress_video_to_limit
@@ -28,7 +29,7 @@ async def send_twitter_rewrite_message(
     *, message, rewrite_result, should_emulate, icon, ownership_recorder,
     config=None, semaphore=None, publication_store=None,
 ):
-    config = config or MediaProcessingConfig(tempfile.gettempdir(), 8*1024*1024, 120, 120, 15, .95, False)
+    config = config or MediaProcessingConfig(tempfile.gettempdir(), DEFAULT_UPLOAD_LIMIT_BYTES, 120, 120, 15, .95, False)
     semaphore = semaphore or asyncio.Semaphore(1)
     count = 0
     seen = set()

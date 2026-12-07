@@ -4,6 +4,7 @@ import os
 import tempfile
 from dataclasses import dataclass
 
+DEFAULT_UPLOAD_LIMIT_BYTES = 18 * 1024 * 1024
 DEFAULT_INSTAGRAM_EMOJI = "<:instagram:1544047809169195039>"
 DEFAULT_TIKTOK_EMOJI = "<:tiktok:1544047807596597248>"
 DEFAULT_TWITTER_EMOJI = "<:twitter:1544400500290486373>"
@@ -35,7 +36,7 @@ class BotConfig:
     ytdlp_timeout_seconds: int = 120
     ffprobe_timeout_seconds: int = 15
     ffmpeg_timeout_seconds: int = 120
-    upload_limit_bytes: int = 8 * 1024 * 1024
+    upload_limit_bytes: int = DEFAULT_UPLOAD_LIMIT_BYTES
     default_emulation: bool = True
     log_level: str = "INFO"
     temp_directory: str = tempfile.gettempdir()
@@ -76,7 +77,7 @@ def load_config() -> BotConfig:
         ytdlp_timeout_seconds=_get_int("YTDLP_TIMEOUT_SECONDS", 120, 10),
         ffprobe_timeout_seconds=_get_int("FFPROBE_TIMEOUT_SECONDS", 15, 1),
         ffmpeg_timeout_seconds=_get_int("FFMPEG_TIMEOUT_SECONDS", 120, 10),
-        upload_limit_bytes=_get_int("UPLOAD_LIMIT_BYTES", 8 * 1024 * 1024, 1024),
+        upload_limit_bytes=_get_int("UPLOAD_LIMIT_BYTES", DEFAULT_UPLOAD_LIMIT_BYTES, 1024),
         default_emulation=_get_bool("DEFAULT_EMULATION", True),
         log_level=log_level,
         temp_directory=os.getenv("TEMP_DIRECTORY", tempfile.gettempdir()),
